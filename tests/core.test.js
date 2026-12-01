@@ -375,6 +375,24 @@ test("JSONバックアップ往復", () => {
   const data = createSeed(epoch);
   assert.deepEqual(readBackup(writeBackup(data)), data);
 });
+test("最大の役職別人件費とツール代で開始した会議を復元できる", () => {
+  const maximumSetup = {
+    ...setup,
+    mode: "roles",
+    room: 1_000_000,
+    roles: Array.from({ length: 20 }, (_, index) => ({
+      name: `役職 ${index + 1}`,
+      count: 10_000,
+      rate: 1_000_000,
+    })),
+  };
+  assert.equal(validSetup(maximumSetup), true);
+  const active = startMeeting(maximumSetup, epoch, "maximum-rate");
+  assert.equal(active.changes[0].hourly, 200_001_000_000);
+
+  const store = { ...createSeed(epoch), setup: maximumSetup, active };
+  assert.deepEqual(restore(writeBackup(store), epoch), { store, notice: "" });
+});
 for (const invalid of ["null", "{}", "[]", "not json", '{"version":2}', "x".repeat(5000001)]) {
   test(`不正バックアップ拒否 ${invalid.slice(0, 20)}`, () =>
     assert.throws(() => readBackup(invalid)));

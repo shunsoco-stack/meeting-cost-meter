@@ -1,5 +1,12 @@
 import type { Meeting, Role, Setup, Store } from "./types";
 
+const MAX_ROLES = 20;
+const MAX_GROUP_SIZE = 10_000;
+const MAX_PARTICIPANT_RATE = 1_000_000;
+const MAX_ROOM_RATE = 1_000_000;
+const MAX_PARTICIPANTS = MAX_ROLES * MAX_GROUP_SIZE;
+const MAX_HOURLY_COST = MAX_PARTICIPANTS * MAX_PARTICIPANT_RATE + MAX_ROOM_RATE;
+
 export function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -17,9 +24,9 @@ export function validRole(value: unknown): value is Role {
     record(value) &&
     text(value.name, 30) &&
     value.name.trim().length > 0 &&
-    numberIn(value.count, 0, 10000) &&
+    numberIn(value.count, 0, MAX_GROUP_SIZE) &&
     Number.isInteger(value.count) &&
-    numberIn(value.rate, 0, 1000000)
+    numberIn(value.rate, 0, MAX_PARTICIPANT_RATE)
   );
 }
 
@@ -28,13 +35,13 @@ export function validSetup(value: unknown): value is Setup {
     record(value) &&
     text(value.name, 80) &&
     ["average", "roles"].includes(String(value.mode)) &&
-    numberIn(value.count, 1, 10000) &&
+    numberIn(value.count, 1, MAX_GROUP_SIZE) &&
     Number.isInteger(value.count) &&
-    numberIn(value.rate, 0, 1000000) &&
-    numberIn(value.room, 0, 1000000) &&
+    numberIn(value.rate, 0, MAX_PARTICIPANT_RATE) &&
+    numberIn(value.room, 0, MAX_ROOM_RATE) &&
     Array.isArray(value.roles) &&
     value.roles.length > 0 &&
-    value.roles.length <= 20 &&
+    value.roles.length <= MAX_ROLES &&
     value.roles.every(validRole) &&
     (value.mode === "average" || value.roles.reduce((sum, role) => sum + role.count, 0) > 0)
   );
@@ -71,8 +78,8 @@ export function validMeeting(value: unknown): value is Meeting {
     if (
       !record(change) ||
       !numberIn(change.at, previousChange, end) ||
-      !numberIn(change.hourly, 0, 2e11) ||
-      !numberIn(change.count, 0, 200000) ||
+      !numberIn(change.hourly, 0, MAX_HOURLY_COST) ||
+      !numberIn(change.count, 0, MAX_PARTICIPANTS) ||
       !Number.isInteger(change.count)
     )
       return false;
@@ -89,7 +96,7 @@ export function validStore(value: unknown): value is Store {
     typeof value.analogies !== "boolean" ||
     !Array.isArray(value.presets) ||
     !value.presets.length ||
-    value.presets.length > 20 ||
+    value.presets.length > MAX_ROLES ||
     !value.presets.every(validRole)
   )
     return false;
