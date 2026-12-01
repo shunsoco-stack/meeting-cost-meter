@@ -32,7 +32,7 @@ function SettingsForm({ initial }: { initial: Store }) {
             return;
           }
           update({ ...store, presets: roles, analogies: enabled });
-          notify("設定を保存しました。役職プリセットは次回の役職別設定に反映されます。");
+          notify("設定を保存しました。会議の設定で役職プリセットを読み込めます。");
         }}
       >
         <h2>役職と時給のプリセット</h2>

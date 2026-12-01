@@ -21,7 +21,9 @@ export function SetupScreen() {
 
 function SetupForm({ initial }: { initial: Store }) {
   const { store, update, notify } = useStore();
-  const [setup, setSetup] = useState(initial.setup);
+  const [setup, setSetup] = useState(() =>
+    initial.setup.mode === "roles" ? initial.setup : { ...initial.setup, roles: initial.presets },
+  );
   const [now] = useState(() => Date.now());
   const router = useRouter();
   const hourly = hourlyRate(setup);
@@ -46,12 +48,19 @@ function SetupForm({ initial }: { initial: Store }) {
           onSubmit={(event) => {
             event.preventDefault();
             if (!store || store.active) return;
-            if (!validSetup(setup)) {
+            let submittedSetup = setup;
+            if (!validSetup(submittedSetup)) {
+              // An unfinished edit in the hidden mode should not block starting a meeting.
+              const { count, rate, roles } = store.setup;
+              submittedSetup =
+                setup.mode === "average" ? { ...setup, roles } : { ...setup, count, rate };
+            }
+            if (!validSetup(submittedSetup)) {
               notify("人数・時給・役職名を確認してください。役職別では合計1人以上が必要です。");
               return;
             }
-            const active = startMeeting(setup, Date.now(), crypto.randomUUID());
-            update({ ...store, setup, active });
+            const active = startMeeting(submittedSetup, Date.now(), crypto.randomUUID());
+            update({ ...store, setup: submittedSetup, active });
             router.push("/meter");
           }}
         >
@@ -80,7 +89,7 @@ function SetupForm({ initial }: { initial: Store }) {
                   key={mode}
                   aria-pressed={setup.mode === mode}
                   className={setup.mode === mode ? "selected" : ""}
-                  onClick={() => setSetup({ ...setup, mode, roles: store?.presets ?? setup.roles })}
+                  onClick={() => setSetup({ ...setup, mode })}
                 >
                   {mode === "average" ? "人数 × 平均時給" : "役職ごとの人数 × 時給"}
                 </button>
@@ -88,6 +97,15 @@ function SetupForm({ initial }: { initial: Store }) {
             </div>
           </div>
           <ParticipantFields setup={setup} onChange={setSetup} />
+          {setup.mode === "roles" && (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => setSetup({ ...setup, roles: initial.presets })}
+            >
+              役職プリセットを読み込む
+            </button>
+          )}
           <p className="hint">ⓘ 時給は架空の例です。ざっくりした目安で大丈夫。</p>
           <div className="room-field">
             <NumberField
